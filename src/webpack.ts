@@ -152,6 +152,15 @@ export function webpackPlugin(options: RemPluginOptions = {}): WebpackPluginInst
                 injectPostcssPlugin(compiler.options.module?.rules, pxtoremPlugin)
             })
 
+            new compiler.webpack.DefinePlugin({
+                __SACO_REM_CONFIG__: JSON.stringify({
+                    designWidth: resolved.designWidth,
+                    rootValue: resolved.rootValue,
+                    minRoot: resolved.minRoot,
+                    maxRoot: resolved.maxRoot
+                })
+            }).apply(compiler)
+
             compiler.hooks.thisCompilation.tap(PLUGIN_NAME, (compilation) => {
                 const { RawSource } = compiler.webpack.sources
                 compilation.hooks.processAssets.tap(

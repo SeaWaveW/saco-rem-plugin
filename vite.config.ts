@@ -23,8 +23,6 @@ export default defineConfig({
         },
         dts({
             include: ['src'],
-            // runtime 仅供包内 generate 使用，不对外导出类型入口
-            exclude: ['src/runtime.ts'],
             outDir: 'es',
             entryRoot: 'src',
             rollupTypes: false,
@@ -35,8 +33,7 @@ export default defineConfig({
         lib: {
             entry: {
                 index: path.resolve(__dirname, 'src/index.ts'),
-                // 编译进 es/lib，供 generate-runtime 打包，不发布 src
-                runtime: path.resolve(__dirname, 'src/runtime.ts')
+                plugin: path.resolve(__dirname, 'src/plugin.ts')
             },
             formats: ['es', 'cjs']
         },

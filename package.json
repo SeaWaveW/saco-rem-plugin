@@ -34,14 +34,27 @@
       "import": "./es/index.mjs",
       "require": "./lib/index.cjs"
     },
+    "./plugin": {
+      "types": "./es/plugin.d.ts",
+      "import": "./es/plugin.mjs",
+      "require": "./lib/plugin.cjs"
+    },
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "plugin": ["./es/plugin.d.ts"]
+    }
   },
   "files": [
     "es",
     "lib",
     "README.md"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "./es/index.mjs",
+    "./lib/index.cjs"
+  ],
   "peerDependencies": {
     "html-webpack-plugin": ">=5.0.0",
     "postcss-loader": ">=7.0.0",

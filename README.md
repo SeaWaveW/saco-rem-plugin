@@ -1,11 +1,11 @@
 # @saco/rem-plugin
 
-Vite / Webpack 插件：`px → rem`（postcss-pxtorem）+ 启动时生成 runtime JS 并注入引用。
+`px → rem`（postcss-pxtorem）+ 根字号适配。两个入口：
 
 | 导出 | 用途 |
 |------|------|
-| `vitePlugin` | Vite |
-| `webpackPlugin` | Webpack |
+| `@saco/rem-plugin` | 运行时：当前根字号、视口宽度、配置 |
+| `@saco/rem-plugin/plugin` | Vite / Webpack 插件 |
 
 ## 安装
 
@@ -15,10 +15,13 @@ Vite：
 pnpm add -D @saco/rem-plugin
 ```
 
+业务代码若 `import` 运行时 API，请把本包放进 `dependencies`（不要只装 `-D`）。
+
 Webpack（需额外安装 peer 依赖）：
 
 ```bash
-pnpm add -D @saco/rem-plugin postcss-loader html-webpack-plugin
+pnpm add @saco/rem-plugin
+pnpm add -D postcss-loader html-webpack-plugin
 ```
 
 - `postcss-loader`：注入 `postcss-pxtorem`（`px → rem`）
@@ -44,7 +47,7 @@ pnpm add -D @saco/rem-plugin postcss-loader html-webpack-plugin
 
 ```ts
 import { defineConfig } from 'vite'
-import { vitePlugin } from '@saco/rem-plugin'
+import { vitePlugin } from '@saco/rem-plugin/plugin'
 
 export default defineConfig({
   plugins: [
@@ -64,7 +67,7 @@ export default defineConfig({
 确保工程已配置 `postcss-loader`，并使用 `html-webpack-plugin` 生成 HTML。
 
 ```js
-const { webpackPlugin } = require('@saco/rem-plugin')
+const { webpackPlugin } = require('@saco/rem-plugin/plugin')
 
 module.exports = {
   plugins: [
@@ -77,11 +80,48 @@ module.exports = {
 }
 ```
 
+## 运行时
+
+根字号仍随窗口 **实时** 变化（head 注入的 runtime 听 resize）。业务侧不要解构，直接读 `rem.size`：
+
+```ts
+import { rem, watchRem } from '@saco/rem-plugin'
+
+rem.size    // 当前 html 根字号（px），每次访问都是最新值
+rem.width   // 当前视口宽度
+rem.scale   // width / designWidth
+rem.config  // { designWidth, rootValue, minRoot, maxRoot }
+
+// ❌ const { size } = rem  会变成死快照
+
+// 需要驱动 Vue / 视图更新时订阅：
+const stop = watchRem(({ size, width, scale, config }) => {
+  // 立刻回调一次，之后每次 resize 再回调
+})
+```
+
+Vue 示例：
+
+```ts
+import { rem, watchRem } from '@saco/rem-plugin'
+import { ref, onMounted, onUnmounted } from 'vue'
+
+const size = ref(rem.size ?? 0)
+onMounted(() => {
+  const stop = watchRem((s) => {
+    size.value = s.size
+  })
+  onUnmounted(stop)
+})
+```
+
+未接入插件、或 runtime 尚未执行时，`rem.size` 等为 `undefined`。
+
 ## 工作方式
 
-1. 业务配置：`vitePlugin({ output, designWidth, rootValue, ... })`
-2. 启动 / 构建时：用包内已编译的 runtime 模块 + 配置，经 esbuild 生成业务侧 JS
-3. HTML 只注入：`<script src="..."></script>`（无内联、无 data-*）
+1. 构建配置：`vitePlugin` / `webpackPlugin`（`@saco/rem-plugin/plugin`）
+2. 启动 / 构建时：生成 head 注入的 runtime JS，并写入 `__SACO_REM_CONFIG__`
+3. 业务：`import { rem, watchRem } from '@saco/rem-plugin'` 读实时大小和配置
 
 - 缓存：`node_modules/.cache/@saco/rem-plugin/saco-rem-runtime.js`
 - 产物：由 `output` 指定，默认 `static/js/saco-rem-runtime.js`（相对 outDir）

@@ -34,6 +34,14 @@ export function vitePlugin(options: RemPluginOptions = {}): Plugin {
         name: `vite-plugin-${PLUGIN_NAME}`,
         config() {
             return {
+                define: {
+                    __SACO_REM_CONFIG__: JSON.stringify({
+                        designWidth: resolved.designWidth,
+                        rootValue: resolved.rootValue,
+                        minRoot: resolved.minRoot,
+                        maxRoot: resolved.maxRoot
+                    })
+                },
                 css: {
                     postcss: {
                         plugins: [createPxtorem(resolved)]
