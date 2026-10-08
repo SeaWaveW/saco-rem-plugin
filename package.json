@@ -1,6 +1,6 @@
 {
   "name": "@saco/rem-plugin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Vite / Webpack rem adaptation plugin: postcss-pxtorem + root font-size injection",
   "author": "seawavew",
   "license": "MIT",

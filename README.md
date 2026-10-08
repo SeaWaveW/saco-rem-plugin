@@ -85,20 +85,33 @@ module.exports = {
 根字号仍随窗口 **实时** 变化（head 注入的 runtime 听 resize）。业务侧不要解构，直接读 `rem.size`：
 
 ```ts
-import { rem, watchRem } from '@saco/rem-plugin'
+import { rem, watchRem, setRemUserRoot, getRemUserRoot } from '@saco/rem-plugin'
 
-rem.size    // 当前 html 根字号（px），每次访问都是最新值
-rem.width   // 当前视口宽度
-rem.scale   // width / designWidth
-rem.config  // { designWidth, rootValue, minRoot, maxRoot }
+rem.size // 当前 html 根字号（px），每次访问都是最新值
+rem.width // 当前视口宽度
+rem.scale // width / designWidth
+rem.userRoot // 设计稿宽度下的偏好根字号（默认 = rootValue）
+rem.config // { designWidth, rootValue, minRoot, maxRoot }
 
 // ❌ const { size } = rem  会变成死快照
 
+// 设置页「标准 / 较大 / 最大」改偏好根字号，不要写 --font-size：
+setRemUserRoot(18)
+getRemUserRoot()
+
 // 需要驱动 Vue / 视图更新时订阅：
-const stop = watchRem(({ size, width, scale, config }) => {
-  // 立刻回调一次，之后每次 resize 再回调
+const stop = watchRem(({ size, width, scale, userRoot, config }) => {
+  // 立刻回调一次，之后每次 resize / setRemUserRoot 再回调
 })
 ```
+
+`setRemUserRoot(px)` 改的是设计稿宽度下的 1rem。公式：
+
+`size = clamp(minRoot * factor, maxRoot * factor, (width / designWidth) * userRoot)`
+
+`factor = userRoot / rootValue`。不按比例抬 `maxRoot` 的话，`userRoot = 18` 会被默认 `maxRoot: 16` 钳成 16。
+
+偏好会写入 `localStorage` 键 `__SACO_REM_USER_ROOT__`，head 注入的 runtime 启动时先读，刷新不会先闪默认 16。
 
 Vue 示例：
 
